@@ -10,14 +10,19 @@ import com.hmdp.utils.RedisIdWorker;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.geo.Point;
+import org.springframework.data.redis.connection.RedisGeoCommands;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 import javax.annotation.Resource;
-import java.util.Arrays;
-import java.util.BitSet;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 @SpringBootTest
 class HmDianPingApplicationTests {
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
     @Resource
     public ShopServiceImpl shopService;
     @Autowired
@@ -45,6 +50,28 @@ class HmDianPingApplicationTests {
         System.out.println(id);
         //0111 1001 0101 1001 0000 1111 1000 0000 0000 0000 0000 0000 0000 0000 0001
         //01111001 01011001 00001111 10000000 000000000 000000000 0000000001
+    }
+    @Test
+    public void loadShopData2Redis(){
+        List<Shop> list = shopService.list();
+        Map<Long, List<Shop>> map = list.stream().collect(Collectors.groupingBy(Shop::getTypeId));
+        for (Map.Entry<Long, List<Shop>> entry : map.entrySet()){
+            //类型id
+            Long typeId = entry.getKey();
+            //商铺信息
+            List<Shop> value = entry.getValue();
+            //将数据添加到redis
+            /*for (Shop shop : value){
+                stringRedisTemplate.opsForGeo().add(RedisConstants.SHOP_GEO_KEY + typeId, new Point(shop.getX(), shop.getY()), shop.getId().toString());
+            }*/
+            List<RedisGeoCommands.GeoLocation<String>> locations = new ArrayList<>(value.size());
+            for(Shop shop : value){
+                locations.add(new RedisGeoCommands.GeoLocation<>(shop.getId().toString(), new Point(shop.getX(), shop.getY())));
+            }
+
+            stringRedisTemplate.opsForGeo().add(RedisConstants.SHOP_GEO_KEY + typeId, locations);
+
+        }
     }
 
 }

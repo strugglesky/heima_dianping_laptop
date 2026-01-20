@@ -12,7 +12,7 @@ public class RedissonConfig {
     @Bean
     public RedissonClient redissonClient(){
         Config config = new Config();
-        config.useSingleServer().setAddress("redis://192.168.114.128:6379");
+        config.useSingleServer().setAddress("redis://192.168.13.128:6379");
         return Redisson.create(config);
     }
 }
