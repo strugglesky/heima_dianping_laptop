@@ -74,4 +74,21 @@ class HmDianPingApplicationTests {
         }
     }
 
+    @Test
+    public void testHyperLogLog(){
+        String[] values = new String[1000];
+        for (int i = 0; i < 1000000; i++) {
+            //模拟1000000用户数据
+            int j = i % 1000;
+            values[j] = "user_" + i;
+            if(j == 999){
+                //发送到redis
+                stringRedisTemplate.opsForHyperLogLog().add("hl:user:uniqueCount", values);
+            }
+        }
+
+        Long size = stringRedisTemplate.opsForHyperLogLog().size("hl:user:uniqueCount");
+        System.out.println(size);
+    }
+
 }
